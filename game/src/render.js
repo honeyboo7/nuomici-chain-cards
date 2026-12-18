@@ -10,9 +10,9 @@ export const W = 1280;
 export const H = 720;
 
 export const LAYOUT = {
-  boardX: 408, boardY: 132, cellW: 94, cellH: 100, cardW: 86, cardH: 92,
-  bossHandX: 470, bossHandY: 16, bossCardW: 64, bossCardH: 88,
-  handX: 408, handY: 644, handCardW: 86, handCardH: 68, handGap: 8,
+  boardX: 356, boardY: 116, cellW: 112, cellH: 102, cardW: 104, cardH: 94,
+  bossHandX: 462, bossHandY: 12, bossCardW: 72, bossCardH: 92,
+  handX: 356, handY: 644, handCardW: 104, handCardH: 68, handGap: 10,
 };
 
 const INK = "#3a2430";
@@ -166,10 +166,15 @@ function button(ctx, buttons, id, x, y, w, h, label, fill, color = "#fff", size 
   buttons.push({ id, x, y, w, h });
 }
 
-function background(ctx, world) {
+function background(ctx, world, dark = false) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, world ? world.sky : "#ffe5ef");
-  g.addColorStop(1, "#fff8f1");
+  if (dark) {
+    g.addColorStop(0, "#2a1230");
+    g.addColorStop(1, "#4a1740");
+  } else {
+    g.addColorStop(0, world ? world.sky : "#ffe5ef");
+    g.addColorStop(1, "#fff8f1");
+  }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   // drifting flavour dots
@@ -186,7 +191,7 @@ function background(ctx, world) {
 
 function drawTable(ctx, state, ui) {
   const buttons = [];
-  background(ctx, state.world);
+  background(ctx, state.world, true);
   const L = LAYOUT;
 
   // opponent strip: portrait, name, HP, face-up hand
@@ -196,7 +201,7 @@ function drawTable(ctx, state, ui) {
   text(ctx, state.boss.name, 96, 38, 24, INK, "left", 900);
   text(ctx, `${state.world.icon} ${state.world.name} · ${state.stageIndex + 1}/3`, 96, 64, 15, "#7a5a68", "left", 700);
   hpBar(ctx, 96, 82, 330, state.boss.hp, state.boss.maxHp, "#e63946", "BOSS HP");
-  text(ctx, "OPPONENT HAND", L.bossHandX + 172, 112, 12, "#7a5a68", "center", 900);
+  text(ctx, "OPPONENT HAND", L.bossHandX + 195, 110, 12, "#ffb7cd", "center", 900);
   state.bossHand.forEach((card, i) => {
     drawCard(ctx, card, L.bossHandX + i * (L.bossCardW + 6), L.bossHandY, L.bossCardW, L.bossCardH, { small: true });
   });
@@ -206,50 +211,52 @@ function drawTable(ctx, state, ui) {
   chip(ctx, 1040, 60, `DECK LEFT ${state.deck.length}`, "#3565c9");
 
   // left panel: player, preview, log, actions
-  rr(ctx, 16, 132, 372, 500, 20);
+  rr(ctx, 16, 116, 324, 516, 20);
   ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
-  drawMochi(ctx, 84, 196, 0.92);
-  text(ctx, "MOCHI", 142, 168, 26, "#c9184a", "left", 900);
-  text(ctx, `SCORE ${state.score}`, 142, 196, 20, INK, "left", 900);
-  hpBar(ctx, 142, 214, 228, state.playerHp, state.playerMaxHp, "#ff5d8f", "YOUR HP");
-  text(ctx, "ENERGY", 36, 262, 15, "#7a5a68", "left", 900);
+  drawMochi(ctx, 78, 182, 0.92);
+  text(ctx, "MOCHI", 136, 154, 26, "#c9184a", "left", 900);
+  text(ctx, `SCORE ${state.score}`, 136, 182, 20, INK, "left", 900);
+  hpBar(ctx, 136, 200, 188, state.playerHp, state.playerMaxHp, "#ff5d8f", "YOUR HP");
+  text(ctx, "ENERGY", 36, 248, 15, "#7a5a68", "left", 900);
   for (let i = 0; i < Math.max(3, state.energy); i++) {
     ctx.fillStyle = i < state.energy ? "#3a86ff" : "rgba(58,36,48,.15)";
-    ctx.beginPath(); ctx.arc(118 + i * 26, 262, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(118 + i * 26, 248, 10, 0, Math.PI * 2); ctx.fill();
   }
-  text(ctx, `BEST CHAIN x${state.bestChain} · BURNED ${state.cardsBurned}`, 36, 290, 15, "#7a5a68", "left", 800);
+  text(ctx, `BEST CHAIN x${state.bestChain} · BURNED ${state.cardsBurned}`, 36, 276, 15, "#7a5a68", "left", 800);
 
   const p = ui.preview;
-  rr(ctx, 32, 308, 340, 118, 16);
+  rr(ctx, 32, 292, 292, 132, 16);
   ctx.fillStyle = p && p.length > 1 ? "#3a2430" : "rgba(58,36,48,.08)";
   ctx.fill();
   if (p && p.length) {
-    text(ctx, `CHAIN x${p.length}`, 202, 340, 40, "#ffd60a", "center", 900);
+    text(ctx, `CHAIN x${p.length}`, 178, 330, 52, "#ffd60a", "center", 900);
     text(ctx, `LAYER x${p.layer} (stack ${p.stack}) · ${p.damage} DAMAGE`,
-      202, 372, 17, "#fff", "center", 800);
-    text(ctx, `+${p.score} SCORE`, 202, 394, 15, "#ffd60a", "center", 800);
+      178, 368, 16, "#fff", "center", 800);
+    text(ctx, `+${p.score} SCORE`, 178, 392, 15, "#ffd60a", "center", 800);
     const extras = [
-      p.wilds ? "🌉 WILD BRIDGE!" : "",
-      p.heal ? `🍯 +${p.heal} HP` : "",
-      p.frost ? `❄ ATK -${p.frost * 2}` : "",
-      p.mint ? `🌿 +${p.mint} NRG` : "",
+      p.wilds ? "🌉 BRIDGE!" : "",
+      p.heal ? `🍯+${p.heal}` : "",
+      p.frost ? `❄-${p.frost * 2}` : "",
+      p.mint ? `🌿+${p.mint}` : "",
     ].filter(Boolean).join("  ");
-    text(ctx, extras || "click again or press IGNITE", 202, 412, 14, "#ffb7cd", "center", 800);
+    text(ctx, extras || "click again or press IGNITE", 178, 412, 13, "#ffb7cd", "center", 800);
   } else {
-    text(ctx, "Pick a card to preview its chain", 202, 352, 18, "#7a5a68", "center", 800);
-    text(ctx, "same flavour or same rank links · wild bridges all", 202, 382, 14, "#7a5a68", "center", 700);
+    text(ctx, "Pick a card to preview its chain", 178, 344, 17, "#7a5a68", "center", 800);
+    text(ctx, "same flavour or rank links · wild bridges all", 178, 376, 13, "#7a5a68", "center", 700);
   }
 
   state.log.slice(0, 3).forEach((line, i) => {
-    text(ctx, line.length > 44 ? line.slice(0, 43) + "…" : line, 36, 448 + i * 24, 14, i === 0 ? INK : "#9a7a88", "left", i === 0 ? 800 : 600);
+    text(ctx, line.length > 38 ? line.slice(0, 37) + "…" : line, 36, 452 + i * 24, 14, i === 0 ? INK : "#9a7a88", "left", i === 0 ? 800 : 600);
   });
-  button(ctx, buttons, "ignite", 32, 528, 162, 52, "🔥 IGNITE", "#ff2e7e", "#fff", 20);
-  button(ctx, buttons, "hint", 206, 528, 166, 52, "💡 BEST CHAIN", "#ffb703", INK, 17);
-  button(ctx, buttons, "codex", 32, 590, 104, 42, "240 CODEX", "#5a3ec8", "#fff", 15);
-  button(ctx, buttons, "worlds", 144, 590, 104, 42, "6 WORLDS", "#2a9d6e", "#fff", 15);
-  button(ctx, buttons, "title", 256, 590, 116, 42, "TITLE", "#8a6d7b", "#fff", 15);
+  button(ctx, buttons, "ignite", 32, 528, 140, 52, "🔥 IGNITE", "#ff2e7e", "#fff", 20);
+  button(ctx, buttons, "hint", 180, 528, 144, 52, "💡 BEST CHAIN", "#ffb703", INK, 16);
+  button(ctx, buttons, "codex", 32, 590, 92, 42, "240 CODEX", "#5a3ec8", "#fff", 14);
+  button(ctx, buttons, "worlds", 132, 590, 92, 42, "6 WORLDS", "#2a9d6e", "#fff", 14);
+  button(ctx, buttons, "title", 232, 590, 92, 42, "TITLE", "#8a6d7b", "#fff", 14);
 
   // board
+  rr(ctx, L.boardX - 10, L.boardY - 10, 5 * L.cellW + 12, 5 * L.cellH + 12, 18);
+  ctx.fillStyle = "rgba(20,6,26,.55)"; ctx.fill();
   const chainSet = new Set(ui.previewChain || []);
   const animSet = new Set((ui.animChain || []).slice(0, ui.animStep || 0));
   for (let i = 0; i < 25; i++) {
@@ -270,38 +277,30 @@ function drawTable(ctx, state, ui) {
   }
   
 
-  // right rail: how to play + selected card
-  rr(ctx, 896, 132, 368, 500, 20);
-  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
-  text(ctx, "HOW THE CHAIN RUNS", 1080, 162, 19, "#c9184a", "center", 900);
-  const rules = [
-    "1 · Click a board card: preview",
-    "     lights every linked card.",
-    "2 · Links = same flavour 🍓",
-    "     or same rank. Wild = all.",
-    "3 · Plant hand cards (cost 🔵)",
-    "     to bridge a break first.",
-    "4 · IGNITE: chain burns, boss",
-    "     takes damage, then hits back",
-    "     with its best hand card.",
-    "5 · Stack 3+ of one flavour",
-    "     inside a chain: LAYER x2+.",
-  ];
-  rules.forEach((line, i) => text(ctx, line, 920, 196 + i * 25, 16, INK, "left", 600));
+  // right rail: one mechanism line, volume, selected card — no text wall.
+  rr(ctx, 932, 116, 332, 516, 20);
+  ctx.fillStyle = "rgba(255,248,241,.94)"; ctx.fill();
+  text(ctx, "BRIDGE THE BREAK.", 1098, 152, 26, "#c9184a", "center", 900);
+  text(ctx, "IGNITE THE CHAIN.", 1098, 186, 26, INK, "center", 900);
+  text(ctx, "Same flavour or rank links.", 1098, 228, 17, "#7a5a68", "center", 700);
+  text(ctx, "The Mochi Wild links everything.", 1098, 254, 17, "#7a5a68", "center", 700);
+  chip(ctx, 972, 282, "240 CARDS", "#5a3ec8");
+  chip(ctx, 1108, 282, "6 WORLDS", "#5a3ec8");
+  chip(ctx, 1038, 322, "18 BOSSES", "#5a3ec8");
   const sel = state.selectedHand >= 0 ? state.hand[state.selectedHand]
     : state.selectedCell >= 0 ? state.board[state.selectedCell] : null;
-  rr(ctx, 920, 486, 320, 124, 14);
+  rr(ctx, 956, 372, 284, 236, 16);
   ctx.fillStyle = "rgba(255,93,143,.12)"; ctx.fill();
   if (sel && !sel.sour) {
-    drawCard(ctx, sel, 936, 500, 72, 96, { small: true });
-    text(ctx, sel.name, 1024, 520, 19, INK, "left", 900);
-    text(ctx, sel.wild ? "Bridges every flavour." : `${FLAVORS[sel.flavor].name} suit · rank ${sel.rank}`,
-      1024, 548, 15, "#7a5a68", "left", 700);
+    drawCard(ctx, sel, 1046, 388, 104, 118, {});
+    text(ctx, sel.name, 1098, 532, 20, INK, "center", 900);
+    text(ctx, sel.wild ? "Bridges every flavour!" : `${FLAVORS[sel.flavor].name} suit · rank ${sel.rank}`,
+      1098, 560, 15, "#7a5a68", "center", 700);
     text(ctx, sel.wild ? "Plant it in the break!" : INFUSIONS[sel.infusion].text,
-      1024, 574, 14, "#7a5a68", "left", 600);
+      1098, 584, 14, "#7a5a68", "center", 700);
   } else {
-    text(ctx, "240 cards · 6 flavours · 5 infusions", 1080, 530, 16, "#7a5a68", "center", 800);
-    text(ctx, "18 bosses across 6 worlds", 1080, 558, 16, "#7a5a68", "center", 800);
+    drawMochi(ctx, 1098, 462, 1.1);
+    text(ctx, "240 cards · 6 flavours · 5 infusions", 1098, 548, 16, "#7a5a68", "center", 800);
   }
 
   // player hand
@@ -319,7 +318,7 @@ function drawTable(ctx, state, ui) {
       const card = state.board[n];
       const color = card.wild ? "#ff2e7e" : FLAVORS[card.flavor].deep;
       ctx.strokeStyle = color;
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 19;
       ctx.lineCap = "round";
       ctx.globalAlpha = 0.85;
       ctx.beginPath();
@@ -327,7 +326,7 @@ function drawTable(ctx, state, ui) {
       ctx.lineTo(L.boardX + nx * L.cellW + L.cardW / 2, L.boardY + ny * L.cellH + L.cardH / 2);
       ctx.stroke();
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 6;
       ctx.globalAlpha = 0.9;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -335,13 +334,13 @@ function drawTable(ctx, state, ui) {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    rr(ctx, cx - 44, cy - L.cardH / 2 - 16, 88, 24, 12);
+    rr(ctx, cx - 54, cy - L.cardH / 2 - 30, 108, 28, 14);
     ctx.fillStyle = "#ff2e7e";
     ctx.fill();
-    text(ctx, "🌉 BRIDGE", cx, cy - L.cardH / 2 - 3, 14, "#fff", "center", 900);
+    text(ctx, "🌉 BRIDGE", cx, cy - L.cardH / 2 - 15, 16, "#fff", "center", 900);
   }
 
-  text(ctx, "YOUR HAND — click card, then cell to plant", L.handX, L.handY - 10, 13, "#7a5a68", "left", 900);
+  text(ctx, "YOUR HAND — click card, then cell to plant", L.handX, L.handY - 10, 13, "#ffb7cd", "left", 900);
   state.hand.forEach((card, i) => {
     const x = L.handX + i * (L.handCardW + L.handGap);
     const lift = state.selectedHand === i ? -10 : 0;
@@ -350,8 +349,8 @@ function drawTable(ctx, state, ui) {
       dim: card.cost > state.energy,
     });
   });
-  chip(ctx, 896, 648, `⚡ ENERGY ${state.energy}`, "#3a86ff");
-  chip(ctx, 1080, 648, `🏆 SCORE ${state.score}`, "#c9184a");
+  chip(ctx, 932, 648, `⚡ ENERGY ${state.energy}`, "#3a86ff");
+  chip(ctx, 1104, 648, `🏆 ${state.score}`, "#c9184a");
 
   if (ui.banner) {
     rr(ctx, 340, 300, 600, 92, 24);
@@ -386,10 +385,10 @@ function drawEndOverlay(ctx, state, buttons) {
 
 function drawTitle(ctx, state, ui) {
   const buttons = [];
-  background(ctx, state.world);
+  background(ctx, null, true);
   drawMochi(ctx, 640, 168, 1.7);
-  text(ctx, "MOCHI CHAIN", 640, 300, 84, "#c9184a", "center", 900);
-  text(ctx, "Ignite one card. Chain 15 through a Mochi Wild bridge.", 640, 352, 27, INK, "center", 800);
+  text(ctx, "MOCHI CHAIN", 640, 300, 84, "#ff8fab", "center", 900);
+  text(ctx, "Bridge the break. Ignite Chain 15.", 640, 352, 30, "#fff", "center", 900);
   let x = 262;
   for (const label of ["240 CARDS", "6 FLAVOURS", "5 INFUSIONS", "6 WORLDS", "18 BOSSES"]) {
     x += chip(ctx, x, 382, label, "#5a3ec8") + 12;

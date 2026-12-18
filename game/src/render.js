@@ -245,14 +245,8 @@ function drawTable(ctx, state, ui) {
     text(ctx, "same flavour or rank links · wild bridges all", 178, 376, 13, "#e3c2d4", "center", 700);
   }
 
-  state.log.slice(0, 3).forEach((line, i) => {
-    text(ctx, line.length > 38 ? line.slice(0, 37) + "…" : line, 36, 452 + i * 24, 14, i === 0 ? INK : "#9a7a88", "left", i === 0 ? 800 : 600);
-  });
   button(ctx, buttons, "ignite", 32, 528, 140, 52, "🔥 IGNITE", "#ff2e7e", "#fff", 20);
   button(ctx, buttons, "hint", 180, 528, 144, 52, "💡 BEST CHAIN", "#ffb703", INK, 16);
-  button(ctx, buttons, "codex", 32, 590, 92, 42, "240 CODEX", "#5a3ec8", "#fff", 14);
-  button(ctx, buttons, "worlds", 132, 590, 92, 42, "6 WORLDS", "#2a9d6e", "#fff", 14);
-  button(ctx, buttons, "title", 232, 590, 92, 42, "TITLE", "#8a6d7b", "#fff", 14);
 
   // board
   rr(ctx, L.boardX - 10, L.boardY - 10, 5 * L.cellW + 12, 5 * L.cellH + 12, 18);
@@ -276,32 +270,6 @@ function drawTable(ctx, state, ui) {
     }
   }
   
-
-  // right rail: one mechanism line, volume, selected card — no text wall.
-  rr(ctx, 932, 116, 332, 516, 20);
-  ctx.fillStyle = "rgba(46,20,54,.92)"; ctx.fill();
-  text(ctx, "BRIDGE THE BREAK.", 1098, 152, 26, "#ff8fab", "center", 900);
-  text(ctx, "IGNITE THE CHAIN.", 1098, 186, 26, "#fff", "center", 900);
-  text(ctx, "Same flavour or rank links.", 1098, 228, 17, "#e3c2d4", "center", 700);
-  text(ctx, "The Mochi Wild links everything.", 1098, 254, 17, "#e3c2d4", "center", 700);
-  chip(ctx, 972, 282, "240 CARDS", "#5a3ec8");
-  chip(ctx, 1108, 282, "6 WORLDS", "#5a3ec8");
-  chip(ctx, 1038, 322, "18 BOSSES", "#5a3ec8");
-  const sel = state.selectedHand >= 0 ? state.hand[state.selectedHand]
-    : state.selectedCell >= 0 ? state.board[state.selectedCell] : null;
-  rr(ctx, 956, 372, 284, 236, 16);
-  ctx.fillStyle = "rgba(255,93,143,.18)"; ctx.fill();
-  if (sel && !sel.sour) {
-    drawCard(ctx, sel, 1046, 388, 104, 118, {});
-    text(ctx, sel.name, 1098, 532, 20, "#fff", "center", 900);
-    text(ctx, sel.wild ? "Bridges every flavour!" : `${FLAVORS[sel.flavor].name} suit · rank ${sel.rank}`,
-      1098, 560, 15, "#e3c2d4", "center", 700);
-    text(ctx, sel.wild ? "Plant it in the break!" : INFUSIONS[sel.infusion].text,
-      1098, 584, 14, "#e3c2d4", "center", 700);
-  } else {
-    drawMochi(ctx, 1098, 462, 1.1);
-    text(ctx, "240 cards · 6 flavours · 5 infusions", 1098, 548, 16, "#e3c2d4", "center", 800);
-  }
 
   // player hand
   // Wild bridge lines: thick flavour-coloured links from every wild card
@@ -409,7 +377,6 @@ function drawTitle(ctx, state, ui) {
     x += chip(ctx, x, 382, label, "#5a3ec8") + 12;
   }
   button(ctx, buttons, "play", 470, 440, 340, 68, "▶  PLAY — IGNITE THE BOARD", "#ff2e7e", "#fff", 22);
-  button(ctx, buttons, "codex", 380, 526, 240, 50, "📖 240-CARD CODEX", "#3565c9", "#fff", 17);
   button(ctx, buttons, "endings", 640, 526, 240, 50, "🏆 WIN / LOSE", "#2a9d6e", "#fff", 17);
   // world strip
   WORLDS.forEach((world, i) => {

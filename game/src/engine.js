@@ -170,6 +170,7 @@ export function newGame(worldIndex = 0, stageIndex = 0, seed = 20261218) {
     selectedHand: -1, selectedCell: -1, cursor: idx(2, 2),
     log: [], phase: "play", lastChain: [], lastSettle: null,
     chainsLit: 0, bestChain: 0, cardsBurned: 0,
+    decision: null, pushLock: null, bossShield: 0,
   };
   state.deck = buildDeck(rng);
   state.board = dealBoard(state, boss.sour);
@@ -223,11 +224,63 @@ export function placeCard(state, handIndex, cell) {
 
 // Ignite the chain starting at a cell, settle it, refill the board, then
 // the boss answers with the strongest card in its face-up hand.
-export function ignite(state, start) {
+export const OVERCHAIN_AT = 10;
+export const PUSH_SHIELD = 30;
+
+export function bankOverchain(state) {
+  if (!state.decision) return { ok: false, why: "no decision" };
+  const start = state.decision.start;
+  state.decision = null;
+  pushLog(state, "Banked safe. The chain pays out now.");
+  return ignite(state, start, { banked: true });
+}
+
+export function pushOverchain(state) {
+  if (!state.decision) return { ok: false, why: "no decision" };
+  state.pushLock = { cells: [...state.decision.chain], len: state.decision.chain.length };
+  state.decision = null;
+  state.energy += 2;
+  pushLog(state, `PUSH! Grow past x${state.pushLock.len} or the chain fizzles (+${PUSH_SHIELD} shield).`);
+  return { ok: true, pushLock: state.pushLock };
+}
+
+export function ignite(state, start, opts = {}) {
   if (state.phase !== "play") return { ok: false, why: "over" };
+  if (state.decision) return { ok: false, why: "decision" };
   const chain = findChain(state.board, start);
   if (!chain.length) return { ok: false, why: "sour" };
-  const result = settle(state.board, chain, state.boss.guard);
+  // OVERCHAIN: a chain of 10+ does not settle at once. The player must
+  // bank it safe, or push — lock it, plant to grow it longer, and ignite
+  // the grown chain for a third more damage. Fail and it fizzles while
+  // the boss gains shield.
+  if (chain.length >= OVERCHAIN_AT && !state.pushLock && !opts.banked) {
+    const result = settle(state.board, chain, state.boss.guard + state.bossShield);
+    state.decision = { start, chain, result };
+    pushLog(state, `OVERCHAIN x${chain.length}! Bank safe, or push for more?`);
+    return { ok: true, decision: true, result, phase: "play" };
+  }
+  let overchainBonus = false;
+  if (state.pushLock) {
+    const lock = state.pushLock;
+    state.pushLock = null;
+    const grew = chain.length > lock.len && lock.cells.every((i) => chain.includes(i));
+    if (!grew) {
+      state.bossShield += PUSH_SHIELD;
+      const result = settle(state.board, chain, state.boss.guard + state.bossShield);
+      result.damage = 0; result.score = 0;
+      state.lastChain = chain; state.lastSettle = result;
+      pushLog(state, `The pushed chain fizzles! Boss shield +${PUSH_SHIELD}.`);
+      state.selectedCell = -1;
+      return bossTurn(state, result);
+    }
+    overchainBonus = true;
+  }
+  const result = settle(state.board, chain, state.boss.guard + state.bossShield);
+  if (overchainBonus) {
+    result.damage = Math.round(result.damage * 4 / 3);
+    result.score = Math.round(result.score * 4 / 3);
+    result.overchain = true;
+  }
   state.lastChain = chain;
   state.lastSettle = result;
   state.chainsLit++;
@@ -249,7 +302,11 @@ export function ignite(state, start) {
     pushLog(state, `${state.boss.name} melts into sweetness!`);
     return { ok: true, result, phase: "win" };
   }
-  // Boss turn: play its highest-rank hand card, frost blunts the blow.
+  return bossTurn(state, result);
+}
+
+// Boss turn: play its highest-rank hand card, frost blunts the blow.
+function bossTurn(state, result) {
   const played = [...state.bossHand].sort((a, b) => b.rank - a.rank)[0];
   const attack = Math.max(1, state.boss.power + Math.ceil(played.rank / 2) - result.frost * 2);
   state.playerHp = Math.max(0, state.playerHp - attack);
@@ -273,7 +330,7 @@ export function bestChain(state) {
   for (let i = 0; i < BOARD_SIZE; i++) {
     const chain = findChain(state.board, i);
     if (chain.length > best.chain.length) {
-      best = { start: i, chain, result: settle(state.board, chain, state.boss.guard) };
+      best = { start: i, chain, result: settle(state.board, chain, state.boss.guard + state.bossShield) };
     }
   }
   return best;

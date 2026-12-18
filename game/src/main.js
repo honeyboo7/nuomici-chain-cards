@@ -2,7 +2,7 @@
 // the staged screenshot positions (?shot=chain|title|codex|endings).
 // All rules live in engine.js; this file only turns clicks into calls.
 
-import { newGame, findChain, settle, placeCard, ignite, bestChain, idx } from "./engine.js";
+import { newGame, findChain, settle, placeCard, ignite, bestChain, idx, bankOverchain, pushOverchain } from "./engine.js";
 import { nextStage, makeCard, makeWild } from "./data.js";
 import { draw, LAYOUT, W, H } from "./render.js";
 import { sfx } from "./sound.js";
@@ -26,7 +26,7 @@ function refreshPreview() {
   if (state.selectedCell >= 0 && state.phase === "play") {
     ui.previewChain = findChain(state.board, state.selectedCell);
     ui.preview = ui.previewChain.length
-      ? settle(state.board, ui.previewChain, state.boss.guard)
+      ? settle(state.board, ui.previewChain, state.boss.guard + state.bossShield)
       : null;
   } else {
     ui.previewChain = [];
@@ -79,6 +79,17 @@ function doIgnite() {
   render();
 }
 
+function afterSettle(out) {
+  if (out.ok && out.result && out.result.length >= 8) {
+    ui.banner = out.result.overchain ? `OVERCHAIN x${out.result.length}!` : `CHAIN x${out.result.length}!`;
+    setTimeout(() => { ui.banner = ""; render(); }, 1100);
+  }
+  if (state.phase === "win") sfx("win");
+  else if (state.phase === "lose") sfx("lose");
+  else if (out.attack) sfx("hurt");
+  render();
+}
+
 function cellAt(x, y) {
   const L = LAYOUT;
   const cx = Math.floor((x - L.boardX) / L.cellW);
@@ -100,6 +111,8 @@ function handAt(x, y) {
 function onButton(id) {
   if (id === "play") { sfx("pick"); startStage(state.worldIndex, state.stageIndex); }
   else if (id === "ignite") doIgnite();
+  else if (id === "bank") { const out = bankOverchain(state); afterSettle(out); }
+  else if (id === "push") { pushOverchain(state); sfx("pick"); render(); }
   else if (id === "hint") {
     const best = bestChain(state);
     if (best.start >= 0) {
@@ -178,6 +191,8 @@ canvas.addEventListener("pointermove", (ev) => {
 window.addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase();
   if (k === "enter" || k === " ") { ev.preventDefault(); if (ui.screen === "play") doIgnite(); else onButton("play"); }
+  else if (k === "b" && state.decision) onButton("bank");
+  else if (k === "p" && state.decision) onButton("push");
   else if (k === "c") { ui.screen = ui.screen === "codex" ? "play" : "codex"; render(); }
   else if (k === "t") { ui.screen = "title"; render(); }
   else if (k === "r") startStage(state.worldIndex, state.stageIndex);
@@ -235,7 +250,7 @@ function stageShot(name) {
     ];
     state.hand = [makeWild(), S(7, 4), M(8, 0), Y(4, 1), T(5, 3)];
     state.boss.hp = 318;
-    state.playerHp = 44;
+    state.playerHp = 58;
     state.score = 5240;
     state.turn = 4;
     state.energy = 3;
@@ -244,6 +259,8 @@ function stageShot(name) {
     state.selectedCell = idx(0, 0);
     state.cursor = idx(0, 0);
     ui.screen = "play";
+    ignite(state, idx(0, 0)); // chain x15 -> OVERCHAIN decision frame
+    state.log = ["Chain x15 lit — bank it, or push?"];
   }
   render();
   window.__shotReady = true;
